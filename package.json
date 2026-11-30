@@ -64,7 +64,7 @@
     "benchmark:toml": "node scripts/build.ts && node scripts/benchmark-toml.ts"
   },
   "dependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "js-yaml": "5.5.0",
     "smol-toml": "1.9.1"
   },
