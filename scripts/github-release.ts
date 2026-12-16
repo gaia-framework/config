@@ -268,8 +268,8 @@ async function main(): Promise<void> {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(manifest.name, '@gaia-framework/config');
   assert.equal(manifest.version, process.env.RELEASE_VERSION);
-  const archive = process.argv[2];
-  assert.ok(archive, 'Supply the validated release archive.');
+  const archive = 'artifacts/release/package.tgz';
+  assert.equal(process.argv[2], archive, 'Expected the workflow release archive.');
   const response = await fetch('https://registry.npmjs.org/@gaia-framework%2Fconfig/latest', {
     signal: AbortSignal.timeout(15_000)
   });

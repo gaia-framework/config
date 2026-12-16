@@ -26,6 +26,10 @@ const require = createRequire(import.meta.url);
 const yarn = path.join(root, '.yarn/releases/yarn-4.12.0.cjs');
 assert.ok(existsSync(yarn), 'The repository includes its pinned Yarn runtime.');
 
+function comparePaths(left: string, right: string): number {
+  return left.localeCompare(right, 'en');
+}
+
 function run(args: string[], cwd = root, env: NodeJS.ProcessEnv = process.env) {
   const result = spawnSync(process.execPath, args, {
     cwd,
@@ -88,7 +92,7 @@ function packLibrary(tarball: string) {
       run([npmCli, 'pack', '--dry-run', '--json', '--ignore-scripts'])
     ) as Array<{ files: Array<{ path: string }> }>;
     assert.ok(manifest);
-    const npmFiles = manifest.files.map((file) => file.path).sort();
+    const npmFiles = manifest.files.map((file) => file.path).sort(comparePaths);
     // npm already supplies tar for its own packing pipeline; no application dependency is used.
     const tar = createRequire(npmCli)('tar');
     const archivedFiles: string[] = [];
@@ -109,7 +113,7 @@ function packLibrary(tarball: string) {
     }
 
     assert.deepEqual(
-      archivedFiles.sort(),
+      archivedFiles.sort(comparePaths),
       npmFiles,
       'Inspect the actual Yarn archive before installing.'
     );
@@ -255,12 +259,24 @@ try {
   }
 
   walk(installed);
-  assert.deepEqual([...files].sort(), npmFiles, 'npm and Yarn must include the same files.');
+  assert.deepEqual(
+    [...files].sort(comparePaths),
+    npmFiles,
+    'npm and Yarn must include the same files.'
+  );
   assert.deepEqual(
     files.filter((name) => path.posix.basename(name) === 'LICENSE'),
     ['LICENSE']
   );
-  assert.ok(!files.some((name) => /\.test\.|reference\/|source-before|\.py$/.test(name)));
+  assert.ok(
+    !files.some(
+      (name) =>
+        name.includes('.test.') ||
+        name.includes('reference/') ||
+        name.includes('source-before') ||
+        name.endsWith('.py')
+    )
+  );
   assert.ok(
     !files.some((name) =>
       /(?:^|\/)(?:performance-|refactor-|review-)|source-manifest|dependency-baseline/.test(name)

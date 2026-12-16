@@ -372,10 +372,15 @@ async function main(): Promise<void> {
 
   if (process.argv[2] === 'protection') {
     assertPublishingEnabled(process.env);
-    assert.ok(process.argv[3] && process.argv[4], 'Supply environment and branch-policy files.');
+    const temp = process.env.RUNNER_TEMP;
+    assert.ok(temp && path.isAbsolute(temp), 'Expected an absolute runner temporary directory.');
+    const environment = path.join(temp, 'npm-environment.json');
+    const policies = path.join(temp, 'npm-branches.json');
+    assert.equal(process.argv[3], environment, 'Unexpected environment file.');
+    assert.equal(process.argv[4], policies, 'Unexpected branch-policy file.');
     assertReviewerProtection(
-      JSON.parse(readFileSync(process.argv[3], 'utf8')),
-      JSON.parse(readFileSync(process.argv[4], 'utf8'))
+      JSON.parse(readFileSync(environment, 'utf8')),
+      JSON.parse(readFileSync(policies, 'utf8'))
     );
     console.log('Required reviewers and main-only environment protection verified.');
 
@@ -392,8 +397,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  const archive = process.argv[3];
-  assert.ok(archive, 'Supply the Yarn archive path.');
+  const archive = 'artifacts/release/package.tgz';
+  assert.equal(process.argv[3], archive, 'Expected the workflow release archive.');
   if (process.argv[2] === 'registry') {
     assertArchiveMatches(archive, plan.version, await registryVersion(plan.version));
     console.log('Public npm integrity matches the exact release archive.');

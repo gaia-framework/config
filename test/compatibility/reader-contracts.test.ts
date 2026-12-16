@@ -127,7 +127,8 @@ describe('Reader contracts across options and cached lookups', () => {
             '__proto__',
             '__proto__.own'
           ]);
-          expect(reader.keyPaths()).deep.equal([
+          const paths = reader.keyPaths();
+          expect(paths).deep.equal([
             ['text'],
             ['number'],
             ['yes'],
@@ -145,7 +146,10 @@ describe('Reader contracts across options and cached lookups', () => {
             ['__proto__', 'own']
           ]);
           expect(reader.withOptions({ strictPaths: false }).get('list.01')).equal('two');
-          expect(reader.keyPaths()).not.equal(reader.keyPaths());
+          const nextPaths = reader.keyPaths();
+          expect(nextPaths).not.equal(paths);
+          expect(nextPaths[0]).not.equal(paths[0]);
+          expect(nextPaths).deep.equal(paths);
         });
       }
     }

@@ -47,7 +47,9 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 
 for (const entry of readdirSync(path.join(root, 'docs'))) {
   assert.ok(
-    !/^(performance-|refactor-|review-)|source-manifest|dependency-baseline/.test(entry),
+    !/^(?:performance-|refactor-|review-)/.test(entry) &&
+      !entry.includes('source-manifest') &&
+      !entry.includes('dependency-baseline'),
     `Generated reports and test metadata do not belong in docs: ${entry}`
   );
 }
