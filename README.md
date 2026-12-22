@@ -1,5 +1,7 @@
 # @gaia-framework/config
 
+[![Publish package](https://github.com/gaia-framework/config/actions/workflows/publish.yml/badge.svg?branch=main&event=push)](https://github.com/gaia-framework/config/actions/workflows/publish.yml) [![SonarQube Cloud Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=gaia-framework_config&metric=alert_status)](https://sonarcloud.io/dashboard?id=gaia-framework_config)
+
 Synchronous configuration for Node.js applications: layered YAML or TOML files,
 environment overrides, reusable file fragments, optional Zod validation, and
 typed getters. Use it with plain objects, load files into a reader, or bind a
