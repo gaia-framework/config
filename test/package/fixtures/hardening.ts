@@ -28,7 +28,9 @@ try {
   let current: unknown = error;
   while (current) {
     assert.ok(current instanceof Error);
-    assert.doesNotMatch(current.toString(), /SYNTHETIC_PRIVATE_VALUE/);
+    assert.doesNotMatch(current.name, /SYNTHETIC_PRIVATE_VALUE/);
+    assert.doesNotMatch(current.message, /SYNTHETIC_PRIVATE_VALUE/);
+    assert.doesNotMatch(current.stack ?? '', /SYNTHETIC_PRIVATE_VALUE/);
     current = current.cause;
   }
 }

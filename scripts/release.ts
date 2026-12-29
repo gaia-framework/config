@@ -72,7 +72,7 @@ function parseVersion(version: string): { core: bigint[]; prerelease: string[] }
     components.every((part) => part === '0' || !part.startsWith('0')),
     invalidVersion
   );
-  const core = components.map((part) => BigInt(part));
+  const core = components.map(BigInt);
   assert.ok(
     core.every((part) => part <= BigInt(Number.MAX_SAFE_INTEGER)),
     'Version components must fit within safe integers.'
