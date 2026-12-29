@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import {
   applyEnvOverrides,
   readConfigKeyOverrides,
@@ -15,8 +15,8 @@ describe('environment overrides', () => {
   });
 
   it('parses object overrides and rejects malformed or non-object JSON', () => {
-    expect(readConfigObjectEnv('CONFIG', {})).to.equal(undefined);
-    expect(readConfigObjectEnv('CONFIG', { CONFIG: '' })).to.equal(undefined);
+    assert.isUndefined(readConfigObjectEnv('CONFIG', {}));
+    assert.isUndefined(readConfigObjectEnv('CONFIG', { CONFIG: '' }));
     expect(readConfigObjectEnv('CONFIG', { CONFIG: '{"a":1}' })).to.deep.equal({ a: 1 });
     for (const value of ['[1]', 'null', 'true', '2', '{']) {
       expect(() => readConfigObjectEnv('CONFIG', { CONFIG: value })).to.throw(

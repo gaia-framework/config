@@ -602,7 +602,7 @@ describe('ConfigLoader', () => {
         const includeReads = spy
           .getCalls()
           .filter((c) => String(c.args[0]).endsWith(path.sep + 'included.yaml'));
-        expect(includeReads.length).to.equal(1);
+        expect(includeReads).to.have.lengthOf(1);
       } finally {
         sandbox.restore();
       }

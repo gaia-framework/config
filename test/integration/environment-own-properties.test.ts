@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import {
   ConfigLoader,
   createConfigServiceFromFiles,
@@ -94,7 +94,7 @@ describe('own environment entries', () => {
         envOverrideObjectVar: name
       };
       expect(loadConfigLayersFromFiles(options), name).to.deep.equal({ value: 'base' });
-      expect(readConfigObjectEnv(name, {}), name).to.equal(undefined);
+      assert.isUndefined(readConfigObjectEnv(name, {}), name);
       expect(
         loadConfigLayersFromFiles({
           ...options,

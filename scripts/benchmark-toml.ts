@@ -64,6 +64,7 @@ try {
       runs.reverse();
     }
 
+    const samples = spec.count >= 100000 ? 3 : 7;
     for (const run of runs) {
       const fixture = createTomlBenchmarkFixture(
         spec,
@@ -77,7 +78,7 @@ try {
         JSON.stringify({
           ...fixture,
           kind: spec.kind,
-          samples: smoke ? 2 : spec.count >= 100000 ? 3 : 7,
+          samples: smoke ? 2 : samples,
           warmups: smoke ? 1 : 2
         })
       );

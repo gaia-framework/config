@@ -1,5 +1,6 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import fs from 'node:fs';
+import { TomlError } from 'smol-toml';
 import { ConfigLoader } from '../../../src/index.js';
 import { fixture } from '../../support/fixtures.js';
 
@@ -153,7 +154,7 @@ ordinary = { "$null" = true, other = 1 }
     'value = "\u0000"'
   ]) {
     it(`rejects malformed TOML ${JSON.stringify(text)}`, () => {
-      expect(() => load(text)).to.throw();
+      expect(() => load(text)).to.throw(TomlError);
     });
   }
 
@@ -162,7 +163,7 @@ ordinary = { "$null" = true, other = 1 }
     expect(Object.hasOwn(data, '__proto__')).equal(true);
     expect(data.__proto__).deep.equal({ polluted: true });
     expect(data.constructor).deep.equal({ prototype: { value: 2 } });
-    expect(({} as any).polluted).equal(undefined);
+    assert.isUndefined(({} as any).polluted);
     expect(Object.getPrototypeOf(data)).equal(Object.prototype);
   });
 

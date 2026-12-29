@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import sinon from 'sinon';
 import { EnvironmentSubstitution } from '../../../src/loader/EnvironmentSubstitution.js';
 
@@ -80,7 +80,8 @@ describe('EnvironmentSubstitution', () => {
     const state = substitution as unknown as { expressionCache: Map<string, unknown> | undefined };
 
     expect(substitution.substitute('ordinary')).to.equal('ordinary');
-    expect(state.expressionCache).to.equal(undefined);
+    const initialCache = state.expressionCache;
+    assert.isUndefined(initialCache);
 
     for (let index = 0; index < 1000; index++) {
       expect(substitution.resolveScalar(`\${ITEM_${index}:-value-${index}}`)).to.equal(
@@ -101,7 +102,7 @@ describe('EnvironmentSubstitution', () => {
     const fallback = 'x'.repeat(1018);
     const expression = `ITEM:-${fallback}`;
 
-    expect(expression.length).to.equal(1024);
+    expect(expression).to.have.lengthOf(1024);
     expect(substitution.resolveScalar(`\${${expression}}`)).to.equal(fallback);
     expect(state.expressionCache?.size).to.equal(1);
     expect(substitution.resolveScalar(`\${${expression}x}`)).to.equal(`${fallback}x`);
@@ -112,7 +113,7 @@ describe('EnvironmentSubstitution', () => {
     const longState = longOnly as unknown as { expressionCache: Map<string, unknown> | undefined };
 
     expect(longOnly.resolveScalar(`\${${expression}x}`)).to.equal(`${fallback}x`);
-    expect(longState.expressionCache).to.equal(undefined);
+    assert.isUndefined(longState.expressionCache);
   });
 
   it('preserves UTF-16 expression keys and fallback strings when storing metadata', () => {

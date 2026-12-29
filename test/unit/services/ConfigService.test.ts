@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import sinon from 'sinon';
 import { ConfigService } from '../../../src/services/ConfigService.js';
 import { ConfigReader } from '../../../src/reader/ConfigReader.js';
@@ -42,7 +42,7 @@ describe('ConfigService', () => {
   describe('getOptional', () => {
     it('should delegate to ConfigReader.getOptional', () => {
       configReaderStub.getOptional.withArgs('foo').returns(undefined);
-      expect(service.getOptional('foo')).to.equal(undefined);
+      assert.isUndefined(service.getOptional('foo'));
     });
   });
 
@@ -56,7 +56,7 @@ describe('ConfigService', () => {
   describe('getOptionalString', () => {
     it('should delegate to ConfigReader.getOptionalString', () => {
       configReaderStub.getOptionalString.withArgs('foo').returns(undefined);
-      expect(service.getOptionalString('foo')).to.equal(undefined);
+      assert.isUndefined(service.getOptionalString('foo'));
     });
   });
 
@@ -70,7 +70,7 @@ describe('ConfigService', () => {
   describe('getOptionalNumber', () => {
     it('should delegate to ConfigReader.getOptionalNumber', () => {
       configReaderStub.getOptionalNumber.withArgs('num').returns(undefined);
-      expect(service.getOptionalNumber('num')).to.equal(undefined);
+      assert.isUndefined(service.getOptionalNumber('num'));
     });
   });
 
@@ -84,7 +84,7 @@ describe('ConfigService', () => {
   describe('getOptionalBoolean', () => {
     it('should delegate to ConfigReader.getOptionalBoolean', () => {
       configReaderStub.getOptionalBoolean.withArgs('flag').returns(undefined);
-      expect(service.getOptionalBoolean('flag')).to.equal(undefined);
+      assert.isUndefined(service.getOptionalBoolean('flag'));
     });
   });
 
@@ -98,7 +98,7 @@ describe('ConfigService', () => {
   describe('getOptionalStringArray', () => {
     it('should delegate to ConfigReader.getOptionalStringArray', () => {
       configReaderStub.getOptionalStringArray.withArgs('arr').returns(undefined);
-      expect(service.getOptionalStringArray('arr')).to.equal(undefined);
+      assert.isUndefined(service.getOptionalStringArray('arr'));
     });
   });
 });

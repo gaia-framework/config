@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
+import { YAMLException } from 'js-yaml';
 import { z } from 'zod';
 import {
   ConfigLoader,
@@ -148,12 +149,12 @@ describe('full-sweep regressions', () => {
         loadConfigLayersFromFiles({ basePath: files.directory, argv: [], env: {} }),
         content
       ).to.deep.equal({ value: 'kept' });
-      expect(
+      assert.isUndefined(
         new ConfigLoader().loadYamlConfig(
           files.write('include.yaml', 'fragment: {$include: ./empty.yaml}\n')
         ).fragment,
         content
-      ).to.equal(undefined);
+      );
     }
   });
 
@@ -174,14 +175,14 @@ describe('full-sweep regressions', () => {
 
     for (const content of ['bad: [', '---\n---\n', '%YAML invalid\n---\n']) {
       const filename = files.write('bad.yaml', content);
-      expect(() => new ConfigLoader().loadYamlConfig(filename), content).to.throw();
+      expect(() => new ConfigLoader().loadYamlConfig(filename), content).to.throw(YAMLException);
       expect(
         () =>
           new ConfigLoader().loadYamlConfig(
             files.write('include.yaml', 'value: {$include: ./bad.yaml}\n')
           ),
         content
-      ).to.throw();
+      ).to.throw(YAMLException);
     }
   });
 

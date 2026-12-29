@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { ConfigReader } from '../../../src/reader/ConfigReader.js';
 
 describe('ConfigReader', () => {
@@ -76,10 +76,10 @@ describe('ConfigReader', () => {
       expect(reader.getOptional('foo')).to.equal('bar');
     });
     it('should return undefined for missing key', () => {
-      expect(reader.getOptional('missing')).to.equal(undefined);
+      assert.isUndefined(reader.getOptional('missing'));
     });
     it('should return undefined for null value', () => {
-      expect(reader.getOptional('nullVal')).to.equal(undefined);
+      assert.isUndefined(reader.getOptional('nullVal'));
     });
   });
 
@@ -97,10 +97,10 @@ describe('ConfigReader', () => {
       expect(reader.getOptionalString('foo')).to.equal('bar');
     });
     it('should return undefined if value is not a string', () => {
-      expect(reader.getOptionalString('num')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalString('num'));
     });
     it('should return undefined for missing key', () => {
-      expect(reader.getOptionalString('missing')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalString('missing'));
     });
   });
 
@@ -126,10 +126,10 @@ describe('ConfigReader', () => {
       expect(r.getOptionalNumber('strNum')).to.equal(123);
     });
     it('should return undefined if value is not a number', () => {
-      expect(reader.getOptionalNumber('foo')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalNumber('foo'));
     });
     it('should return undefined for missing key', () => {
-      expect(reader.getOptionalNumber('missing')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalNumber('missing'));
     });
   });
 
@@ -157,10 +157,10 @@ describe('ConfigReader', () => {
       expect(reader.getOptionalBoolean('strFalse')).to.equal(false);
     });
     it('should return undefined if value is not a boolean', () => {
-      expect(reader.getOptionalBoolean('foo')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalBoolean('foo'));
     });
     it('should return undefined for missing key', () => {
-      expect(reader.getOptionalBoolean('missing')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalBoolean('missing'));
     });
   });
 
@@ -179,11 +179,11 @@ describe('ConfigReader', () => {
       expect(reader.getOptionalStringArray('arr')).to.deep.equal(['a', 'b']);
     });
     it('should return undefined if value is not a string array', () => {
-      expect(reader.getOptionalStringArray('foo')).to.equal(undefined);
-      expect(reader.getOptionalStringArray('num')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalStringArray('foo'));
+      assert.isUndefined(reader.getOptionalStringArray('num'));
     });
     it('should return undefined for missing key', () => {
-      expect(reader.getOptionalStringArray('missing')).to.equal(undefined);
+      assert.isUndefined(reader.getOptionalStringArray('missing'));
     });
   });
 });

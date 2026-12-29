@@ -1,5 +1,4 @@
 import type { FixtureManifest, WorkerResult, SourceTimings } from './benchmark-types.ts';
-import type { ConfigReader as Reader } from '../src/index.js';
 import type * as ConfigLibrary from '../src/index.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -71,7 +70,7 @@ function expectedPort(parts: string[], pipeline = false) {
   return 4080;
 }
 
-function verifyReader(reader: Pick<Reader, 'getNumber'>, pipeline = false) {
+function verifyReader(reader: Pick<ConfigLibrary.ConfigReader, 'getNumber'>, pipeline = false) {
   for (const parts of [spec.lookupPaths[0]!, spec.lookupPaths.at(-1)!]) {
     assert.equal(reader.getNumber(parts), expectedPort(parts, pipeline));
   }
@@ -132,12 +131,15 @@ if (phase === 'source-files') {
       const text = fs.readFileSync(path.join(spec.directory, file.name), 'utf8');
       const readMs = performance.now() - start;
       const parseStart = performance.now();
-      const parsed =
-        file.format === 'yaml'
-          ? yaml.load(text, { schema: yaml.JSON_SCHEMA })
-          : file.format === 'json'
-            ? JSON.parse(text)
-            : text;
+      let parsed: unknown;
+      if (file.format === 'yaml') {
+        parsed = yaml.load(text, { schema: yaml.JSON_SCHEMA });
+      } else if (file.format === 'json') {
+        parsed = JSON.parse(text);
+      } else {
+        parsed = text;
+      }
+
       const parseMs = performance.now() - parseStart;
       assert.ok(parsed !== undefined);
       total += readMs + parseMs;

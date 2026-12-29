@@ -25,12 +25,11 @@ try {
 } catch (error) {
   assert.ok(error instanceof Error);
   assert.match(error.message, /PACKED_FLAG.*must be/);
-  for (
-    let current: unknown = error;
-    current;
-    current = current instanceof Error ? current.cause : undefined
-  ) {
-    assert.equal(String(current).includes('SYNTHETIC_PRIVATE_VALUE'), false);
+  let current: unknown = error;
+  while (current) {
+    assert.ok(current instanceof Error);
+    assert.doesNotMatch(current.toString(), /SYNTHETIC_PRIVATE_VALUE/);
+    current = current.cause;
   }
 }
 

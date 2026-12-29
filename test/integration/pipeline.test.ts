@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { Container } from 'inversify';
 import { z } from 'zod';
 import { createRequire } from 'node:module';
@@ -108,12 +108,12 @@ describe('configuration pipeline', () => {
       });
 
     const discovered = run([]);
-    expect(discovered.error).to.equal(undefined);
+    assert.isUndefined(discovered.error);
     expect(discovered.status, discovered.stderr).to.equal(0);
     expect(JSON.parse(discovered.stdout).value).to.equal('default');
 
     const explicit = run(['--config', 'explicit.yaml']);
-    expect(explicit.error).to.equal(undefined);
+    assert.isUndefined(explicit.error);
     expect(explicit.status, explicit.stderr).to.equal(0);
     expect(JSON.parse(explicit.stdout).value).to.equal('explicit');
   });

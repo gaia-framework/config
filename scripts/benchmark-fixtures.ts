@@ -86,8 +86,12 @@ export function schemaFor(spec: BenchmarkSpec) {
     }
   }
 
-  const levels =
-    spec.kind === 'tree' ? spec.depth : spec.kind === 'fanout' || spec.kind === 'repeated' ? 1 : 0;
+  let levels = 0;
+  if (spec.kind === 'tree') {
+    levels = spec.depth;
+  } else if (spec.kind === 'fanout' || spec.kind === 'repeated') {
+    levels = 1;
+  }
 
   for (let level = 0; level < levels; level++) {
     schema = z.object({ groups: z.record(z.string(), schema) });
@@ -103,12 +107,15 @@ function serviceLines(spec: BenchmarkSpec, index: number, prefix: number, array 
     : `${indent}svc${String(index).padStart(6, '0')}:\n${indent}  name: synthetic`;
   const field = `${indent}  `;
   const directives = spec.kind === 'directives';
+  const endpoint = directives
+    ? '{$file: ./endpoint.txt}'
+    : `https://synthetic.invalid/${'x'.repeat(spec.padding ?? 16)}`;
 
   return [
     directives ? heading.replace('name: synthetic', 'name: {$env: BENCH_NAME}') : heading,
     `${field}port: ${directives ? '${BENCH_PORT:-4080}' : 4080}`,
     `${field}enabled: ${directives ? '${BENCH_ENABLED:-true}' : 'true'}`,
-    `${field}endpoint: ${directives ? '{$file: ./endpoint.txt}' : `https://synthetic.invalid/${'x'.repeat(spec.padding ?? 16)}`}`,
+    `${field}endpoint: ${endpoint}`,
     `${field}retries: 3`,
     `${field}tags: [synthetic, benchmark]`,
     `${field}limits: ${directives ? '{$include: ./limits.json}' : '{requests: 1000, window: 60}'}`
@@ -145,7 +152,7 @@ export function createFixture(spec: BenchmarkSpec, directory: string): FixtureMa
     }
   }
 
-  if (spec.kind === 'flat') {
+  function writeFlat() {
     const rows = [];
 
     for (let index = 0; index < spec.records; index++) {
@@ -157,7 +164,9 @@ export function createFixture(spec: BenchmarkSpec, directory: string): FixtureMa
     }
 
     write('config.yaml', `${rows.join('\n')}\n`);
-  } else if (spec.kind === 'array') {
+  }
+
+  function writeArray() {
     const rows = ['items:'];
 
     for (let index = 0; index < spec.records; index++) {
@@ -169,29 +178,30 @@ export function createFixture(spec: BenchmarkSpec, directory: string): FixtureMa
     }
 
     write('config.yaml', `${rows.join('\n')}\n`);
-  } else if (spec.kind === 'deep' || spec.kind === 'chain') {
+  }
+
+  function writeNested(depth: number) {
     if (spec.kind === 'deep') {
-      const wrappers = Array.from(
-        { length: spec.depth },
-        (_, index) => `${' '.repeat(index * 2)}next:`
-      );
-      write('config.yaml', `${wrappers.join('\n')}\n${servicesYaml(spec, spec.depth * 2)}`);
+      const wrappers = Array.from({ length: depth }, (_, index) => `${' '.repeat(index * 2)}next:`);
+      write('config.yaml', `${wrappers.join('\n')}\n${servicesYaml(spec, depth * 2)}`);
     } else {
-      for (let index = 0; index < spec.depth; index++) {
+      for (let index = 0; index < depth; index++) {
         write(
           index === 0 ? 'config.yaml' : `chain-${index}.yaml`,
           `next: {$include: ./chain-${index + 1}.yaml}\n`
         );
       }
 
-      write(`chain-${spec.depth}.yaml`, servicesYaml(spec));
+      write(`chain-${depth}.yaml`, servicesYaml(spec));
     }
 
-    addPaths(new Array(spec.depth).fill('next'));
-  } else if (spec.kind === 'fanout' || spec.kind === 'repeated') {
+    addPaths(new Array(depth).fill('next'));
+  }
+
+  function writeGroups(count: number) {
     const rows = ['groups:'];
 
-    for (let index = 0; index < spec.count; index++) {
+    for (let index = 0; index < count; index++) {
       const name = spec.kind === 'repeated' ? 'parts/shared.yaml' : `parts/part-${index}.yaml`;
       rows.push(`  group${index}: {$include: ./${name}}`);
 
@@ -203,31 +213,11 @@ export function createFixture(spec: BenchmarkSpec, directory: string): FixtureMa
     }
 
     write('config.yaml', `${rows.join('\n')}\n`);
-    logicalRecords *= spec.count;
+    logicalRecords *= count;
     expectedReads = spec.kind === 'repeated' ? 2 : files.length;
-  } else if (spec.kind === 'tree') {
-    function tree(level: number, name: string, prefix: string[]) {
-      if (level === 0) {
-        write(name, servicesYaml(spec));
-        addPaths(prefix);
+  }
 
-        return;
-      }
-
-      const rows = ['groups:'];
-
-      for (let index = 0; index < spec.branches!; index++) {
-        const child = `${name.replace('.yaml', '')}-${index}.yaml`;
-        rows.push(`  group${index}: {$include: ./${path.basename(child)}}`);
-        tree(level - 1, child, [...prefix, 'groups', `group${index}`]);
-      }
-
-      write(name, `${rows.join('\n')}\n`);
-    }
-
-    tree(spec.depth, 'config.yaml', []);
-    logicalRecords *= spec.branches ** spec.depth;
-  } else {
+  function writeServices() {
     write('config.yaml', servicesYaml(spec));
     addPaths();
 
@@ -255,6 +245,48 @@ export function createFixture(spec: BenchmarkSpec, directory: string): FixtureMa
       write('limits.json', '{"requests":1000,"window":60}', 'json');
       expectedReads = spec.records + 2;
     }
+  }
+
+  function writeTree(branches: number, level: number, name: string, prefix: string[]) {
+    if (level === 0) {
+      write(name, servicesYaml(spec));
+      addPaths(prefix);
+
+      return;
+    }
+
+    const rows = ['groups:'];
+
+    for (let index = 0; index < branches; index++) {
+      const child = `${name.replace('.yaml', '')}-${index}.yaml`;
+      rows.push(`  group${index}: {$include: ./${path.basename(child)}}`);
+      writeTree(branches, level - 1, child, [...prefix, 'groups', `group${index}`]);
+    }
+
+    write(name, `${rows.join('\n')}\n`);
+  }
+
+  switch (spec.kind) {
+    case 'flat':
+      writeFlat();
+      break;
+    case 'array':
+      writeArray();
+      break;
+    case 'deep':
+    case 'chain':
+      writeNested(spec.depth);
+      break;
+    case 'fanout':
+    case 'repeated':
+      writeGroups(spec.count);
+      break;
+    case 'tree':
+      writeTree(spec.branches, spec.depth, 'config.yaml', []);
+      logicalRecords *= spec.branches ** spec.depth;
+      break;
+    default:
+      writeServices();
   }
 
   const manifest = {

@@ -107,6 +107,18 @@ function runWorker(manifest: string, phase: string, filename: string): Promise<W
   });
 }
 
+function phaseSummary(result: WorkerResult) {
+  if (result.failed) {
+    const detail =
+      result.error!.split('\n').find((line) => /Error|heap/i.test(line)) ??
+      ('code' in result ? result.code : undefined);
+
+    return `FAILED ${detail}`;
+  }
+
+  return `${result.statistics!.mean.toFixed(3)} ms/op (n=${result.statistics!.n})`;
+}
+
 function persist() {
   report.elapsedSeconds = (performance.now() - started) / 1000;
   writeReport(report, output);
@@ -141,9 +153,7 @@ try {
       );
       item.results.push(result);
       persist();
-      console.log(
-        `  ${phase}: ${result.failed ? `FAILED ${result.error!.split('\n').find((line) => /Error|heap/i.test(line)) ?? ('code' in result ? result.code : undefined)}` : `${result.statistics!.mean.toFixed(3)} ms/op (n=${result.statistics!.n})`}`
-      );
+      console.log(`  ${phase}: ${phaseSummary(result)}`);
     }
 
     rmSync(fixture.directory, { recursive: true, force: true });

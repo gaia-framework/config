@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { cpSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -111,19 +111,19 @@ describe('Application-shaped configuration contracts', () => {
         if (application.name === 'Service') {
           expect(raw.backgroundJobs.cleanup.intervalSeconds).equal('120');
           expect((validated as any).backgroundJobs.cleanup.intervalSeconds).equal(120);
-          expect(raw.storage.fallbackDirectory).equal(null);
+          assert.isNull(raw.storage.fallbackDirectory);
           expect(raw.routes[0].path).equal('/health');
-          expect(raw.tier).equal(undefined);
+          assert.isUndefined(raw.tier);
           expect((validated as any).tier).equal('standard');
         } else {
-          expect(raw.deploymentLabel).equal(undefined);
+          assert.isUndefined(raw.deploymentLabel);
           expect((validated as any).deploymentLabel).equal('synthetic');
           expect(raw.messages.banner).equal(
             readFileSync(path.join(files.directory, 'parts/banner.txt'), 'utf8')
           );
           expect(raw.workers.ingest.concurrency).equal('2');
           expect((validated as any).workers.ingest.concurrency).equal(2);
-          expect(raw.storage.fallbackDirectory).equal(null);
+          assert.isNull(raw.storage.fallbackDirectory);
           expect(raw.pipelines.daily.stages).deep.equal(['read', 'write']);
           expect(raw.pipelines.daily.timeoutMs).equal(60000);
           expect(raw.pipelines.daily.destination).deep.equal({
@@ -225,7 +225,7 @@ describe('Application-shaped configuration contracts', () => {
           };
           if (safeErrors) {
             expect(failure.code).equal('CONFIG_FILE_LOAD_FAILED');
-            expect(failure.cause).equal(undefined);
+            assert.isUndefined(failure.cause);
             expect(failure.message).not.include(files.directory);
           } else {
             expect(failure.message).include('Failed to load config file');

@@ -16,11 +16,10 @@ import {
   type ConfigValue,
   type ConfigSchema,
   type ConfigObject,
-  type ConfigData
+  type ConfigData,
+  // @ts-expect-error The former raw-data type name is no longer exported.
+  type BackendConfigYaml
 } from '@gaia-framework/config';
-
-// @ts-expect-error The former raw-data type name is no longer exported.
-import type { BackendConfigYaml } from '@gaia-framework/config';
 
 const format: ConfigFileFormat = 'toml';
 const options: LoadConfigOptions = {
@@ -60,9 +59,17 @@ const enabled: boolean = transformed.enabled;
 const invalidPort: string = transformed.port;
 const asynchronousSchema: ConfigSchema = {
   // @ts-expect-error Configuration validation must return a synchronous result.
-  safeParse: async () => ({ success: true as const, data: {} })
+  safeParse: () => Promise.resolve({ success: true as const, data: {} })
 };
-void [
+
+const tomlLoader = new ConfigLoader();
+const tomlData: ConfigData = tomlLoader.loadTomlConfig('missing.toml');
+const yamlData: ConfigData = tomlLoader.loadYamlConfig('missing.yaml');
+const selectedData: ConfigData = tomlLoader.loadConfigFile('missing.toml');
+// @ts-expect-error Only supported discovery formats are accepted.
+const unsupportedFormat: ConfigFileFormat = 'xml';
+
+export {
   scalar,
   raw,
   removedType,
@@ -74,14 +81,9 @@ void [
   port,
   enabled,
   invalidPort,
-  asynchronousSchema
-];
-
-const tomlLoader = new ConfigLoader();
-const tomlData: ConfigData = tomlLoader.loadTomlConfig('missing.toml');
-const yamlData: ConfigData = tomlLoader.loadYamlConfig('missing.yaml');
-const selectedData: ConfigData = tomlLoader.loadConfigFile('missing.toml');
-void [tomlData, yamlData, selectedData];
-// @ts-expect-error Only supported discovery formats are accepted.
-const unsupportedFormat: ConfigFileFormat = 'xml';
-void unsupportedFormat;
+  asynchronousSchema,
+  tomlData,
+  yamlData,
+  selectedData,
+  unsupportedFormat
+};

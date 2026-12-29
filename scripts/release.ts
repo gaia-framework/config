@@ -48,11 +48,8 @@ export function releasePlan(
   }
 
   assert.ok(['true', 'false'].includes(env.RELEASE_DRY_RUN ?? 'true'), 'Invalid dry-run value.');
-  const tag = automatic
-    ? manifest.version.includes('-')
-      ? 'next'
-      : 'latest'
-    : (env.RELEASE_TAG ?? 'latest');
+  const automaticTag = manifest.version.includes('-') ? 'next' : 'latest';
+  const tag = automatic ? automaticTag : (env.RELEASE_TAG ?? 'latest');
   assert.ok(['latest', 'next', 'test'].includes(tag), 'Unexpected distribution tag.');
   assert.ok(
     !manifest.version.includes('-') || tag !== 'latest',
@@ -67,16 +64,17 @@ export function releasePlan(
 }
 
 function parseVersion(version: string): { core: bigint[]; prerelease: string[] } {
-  const match =
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(
-      version
-    );
+  const invalidVersion = 'Use a canonical semantic version without build metadata.';
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(version);
+  assert.ok(typeof version === 'string' && match?.[0] === version, invalidVersion);
+  const components = match.slice(1, 4);
   assert.ok(
-    match && match[0] === version,
-    'Use a canonical semantic version without build metadata.'
+    components.every((part) => part === '0' || !part.startsWith('0')),
+    invalidVersion
   );
+  const core = components.map((part) => BigInt(part));
   assert.ok(
-    match.slice(1, 4).every((part) => BigInt(part!) <= BigInt(Number.MAX_SAFE_INTEGER)),
+    core.every((part) => part <= BigInt(Number.MAX_SAFE_INTEGER)),
     'Version components must fit within safe integers.'
   );
   const prerelease = match[4]?.split('.') ?? [];
@@ -85,7 +83,7 @@ function parseVersion(version: string): { core: bigint[]; prerelease: string[] }
     'Numeric prerelease identifiers cannot have leading zeroes.'
   );
 
-  return { core: match.slice(1, 4).map((part) => BigInt(part!)), prerelease };
+  return { core, prerelease };
 }
 
 export function compareVersions(left: string, right: string): number {
@@ -97,35 +95,40 @@ export function compareVersions(left: string, right: string): number {
     }
   }
 
-  if (a.prerelease.length === 0 || b.prerelease.length === 0) {
-    return Number(b.prerelease.length > 0) - Number(a.prerelease.length > 0);
+  return comparePrerelease(a.prerelease, b.prerelease);
+}
+
+function comparePrerelease(left: string[], right: string[]): number {
+  if (left.length === 0 || right.length === 0) {
+    return Number(right.length > 0) - Number(left.length > 0);
   }
 
-  for (let index = 0; index < Math.max(a.prerelease.length, b.prerelease.length); index++) {
-    const x = a.prerelease[index];
-    const y = b.prerelease[index];
-    if (x === y) {
-      continue;
+  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+    const comparison = compareIdentifier(left[index]!, right[index]!);
+    if (comparison !== 0) {
+      return comparison;
     }
-
-    if (x === undefined || y === undefined) {
-      return x === undefined ? -1 : 1;
-    }
-
-    const xNumeric = /^\d+$/.test(x);
-    const yNumeric = /^\d+$/.test(y);
-    if (xNumeric && yNumeric) {
-      return BigInt(x) > BigInt(y) ? 1 : -1;
-    }
-
-    if (xNumeric !== yNumeric) {
-      return xNumeric ? -1 : 1;
-    }
-
-    return x > y ? 1 : -1;
   }
 
-  return 0;
+  return Math.sign(left.length - right.length);
+}
+
+function compareIdentifier(left: string, right: string): number {
+  if (left === right) {
+    return 0;
+  }
+
+  const leftNumeric = /^\d+$/.test(left);
+  const rightNumeric = /^\d+$/.test(right);
+  if (leftNumeric && rightNumeric) {
+    return BigInt(left) > BigInt(right) ? 1 : -1;
+  }
+
+  if (leftNumeric !== rightNumeric) {
+    return leftNumeric ? -1 : 1;
+  }
+
+  return left > right ? 1 : -1;
 }
 
 export function versionChanged(
@@ -196,8 +199,7 @@ export async function registryVersion(version: string): Promise<PublishedVersion
 
   const published = (await response.json()) as Partial<PublishedVersion> | null;
   assert.ok(
-    published &&
-      published.name === packageName &&
+    published?.name === packageName &&
       typeof published.version === 'string' &&
       typeof published.dist?.integrity === 'string',
     'Registry returned invalid release metadata.'

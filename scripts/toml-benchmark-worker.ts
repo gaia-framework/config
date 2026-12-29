@@ -22,29 +22,37 @@ const options = {
   argv: [],
   env: {},
   inheritProcessEnv: false,
-  schema:
-    fixture.kind === 'settings'
-      ? z.object({ settings: z.record(z.string(), z.number()) })
-      : fixture.kind === 'layers'
-        ? z.object({
-            port: z.coerce.number(),
-            database: z.object({ provider: z.string() }),
-            queues: z.object({ driver: z.string() }),
-            ai: z.object({
-              llm: z.object({
-                providers: z.record(
-                  z.string(),
-                  z.object({
-                    enabled: z.boolean(),
-                    endpoint: z.string(),
-                    models: z.array(z.string())
-                  })
-                )
-              })
-            })
-          })
-        : z.record(z.string(), z.unknown())
+  schema: schemaFor(fixture.kind)
 };
+
+function schemaFor(kind: TomlScenario['kind']) {
+  if (kind === 'settings') {
+    return z.object({ settings: z.record(z.string(), z.number()) });
+  }
+
+  if (kind === 'layers') {
+    return z.object({
+      port: z.coerce.number(),
+      database: z.object({ provider: z.string() }),
+      queues: z.object({ driver: z.string() }),
+      ai: z.object({
+        llm: z.object({
+          providers: z.record(
+            z.string(),
+            z.object({
+              enabled: z.boolean(),
+              endpoint: z.string(),
+              models: z.array(z.string())
+            })
+          )
+        })
+      })
+    });
+  }
+
+  return z.record(z.string(), z.unknown());
+}
+
 const result: TomlWorkerResult = { importMs, phases: {}, heapGrowthMiB: {}, peakRssMiB: 0 };
 
 function measure<T>(

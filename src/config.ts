@@ -58,16 +58,13 @@ function validateConfig<TConfig>(
   raw: unknown,
   schema?: ConfigSchema<TConfig>,
   safeErrors = false
-): TConfig | unknown {
+): unknown {
   return withSafeErrors(safeErrors, 'CONFIG_VALIDATION_FAILED', () =>
     validateWithSchema(raw, schema)
   );
 }
 
-function validateWithSchema<TConfig>(
-  raw: unknown,
-  schema?: ConfigSchema<TConfig>
-): TConfig | unknown {
+function validateWithSchema<TConfig>(raw: unknown, schema?: ConfigSchema<TConfig>): unknown {
   if (!schema) {
     return raw;
   }
@@ -131,11 +128,8 @@ function resolveLoadConfigInputs(options: LoadConfigOptions = {}): ResolvedLoadC
   const configuredDirectory = options.basePath
     ? undefined
     : readEnvironmentValue(env, configDirEnvVar);
-  const basePath = options.basePath
-    ? path.resolve(options.basePath)
-    : configuredDirectory
-      ? path.resolve(configuredDirectory)
-      : process.cwd();
+  const directory = options.basePath || configuredDirectory;
+  const basePath = directory ? path.resolve(directory) : process.cwd();
   const envName = (
     options.envName ??
     readEnvironmentValue(env, envNameEnvVar) ??
@@ -144,8 +138,7 @@ function resolveLoadConfigInputs(options: LoadConfigOptions = {}): ResolvedLoadC
   ).trim();
   const argv = options.argv ?? process.argv.slice(2);
   const fileBaseName = options.fileBaseName ?? 'config';
-  const configuredFormat = options.fileFormat;
-  const fileFormat = configuredFormat === undefined ? 'yaml' : configuredFormat;
+  const { fileFormat = 'yaml' } = options;
   if (fileFormat !== 'yaml' && fileFormat !== 'toml') {
     throw new Error('fileFormat must be "yaml" or "toml".');
   }
@@ -186,7 +179,7 @@ export function createConfig<TConfig = unknown>(
 }
 
 export function createConfigService<TConfig = unknown>(
-  configOrReader: ConfigReader | unknown,
+  configOrReader: unknown,
   schema?: ConfigSchema<TConfig>,
   options: ConfigOptions = {}
 ): ConfigService {

@@ -22,7 +22,7 @@ export function isDirectiveKey(key: string): key is DirectiveKey {
 
 /** Own include reuse for exactly one loader; callbacks retain its recursive context. */
 export class DirectiveResolver {
-  private includeCache = new Map<string, any>();
+  private readonly includeCache = new Map<string, any>();
 
   constructor(
     private readonly environment: EnvironmentSubstitution,
@@ -112,51 +112,50 @@ export class DirectiveResolver {
       }
     }
 
-    if (!frag) {
-      return included;
+    return frag ? resolveFragment(included, frag, spec, sourceFile) : included;
+  }
+}
+
+// Fragment paths support numeric segments for arrays and only own keys for mappings.
+function resolveFragment(included: any, frag: string, spec: string, sourceFile: string): any {
+  const parts = frag.split('.').filter(Boolean);
+  let cur: any = included;
+
+  const throwFragNotFound = () => {
+    throw new Error(`$include fragment not found: ${spec} (from ${sourceFile})`);
+  };
+
+  for (const part of parts) {
+    if (cur === null || cur === undefined) {
+      throwFragNotFound();
     }
 
-    // fragment dot path (supports numeric segments for arrays)
-    const parts = frag.split('.').filter(Boolean);
-    let cur: any = included;
+    if (Array.isArray(cur)) {
+      const idx = Number(part);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
+        throw new Error(`$include fragment index not found: ${spec} (from ${sourceFile})`);
+      }
 
-    const throwFragNotFound = () => {
-      throw new Error(`$include fragment not found: ${spec} (from ${sourceFile})`);
-    };
+      cur = cur[idx];
+      continue;
+    }
 
-    for (const part of parts) {
-      if (cur === null || cur === undefined) {
+    if (typeof cur === 'object') {
+      if (!Object.hasOwn(cur, part)) {
         throwFragNotFound();
       }
 
-      if (Array.isArray(cur)) {
-        const idx = Number(part);
-        if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
-          throw new Error(`$include fragment index not found: ${spec} (from ${sourceFile})`);
-        }
-
-        cur = cur[idx];
-        continue;
-      }
-
-      if (typeof cur === 'object') {
-        // ensures the key actually exists (prevents single-segment missing fragments from returning undefined)
-        if (!Object.prototype.hasOwnProperty.call(cur, part)) {
-          throwFragNotFound();
-        }
-
-        cur = (cur as any)[part];
-        continue;
-      }
-
-      throwFragNotFound();
+      cur = (cur as any)[part];
+      continue;
     }
 
-    // YAML can't represent `undefined`; treat undefined as missing fragment.
-    if (cur === undefined) {
-      throwFragNotFound();
-    }
-
-    return cur;
+    throwFragNotFound();
   }
+
+  // YAML can't represent `undefined`; treat undefined as missing fragment.
+  if (cur === undefined) {
+    throwFragNotFound();
+  }
+
+  return cur;
 }

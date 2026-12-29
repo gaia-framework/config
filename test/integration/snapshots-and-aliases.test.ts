@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import sinon from 'sinon';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -156,7 +156,7 @@ describe('Include aliases, literal key enumeration and immutable snapshots', () 
       ]);
 
       for (const segments of reader.keyPaths()) {
-        expect(reader.getOptional(segments)).not.equal(undefined);
+        assert.isDefined(reader.getOptional(segments));
       }
 
       expect(reader.keyPaths().some((segments) => segments.includes('item'))).equal(false);
@@ -229,7 +229,7 @@ describe('Include aliases, literal key enumeration and immutable snapshots', () 
       const reader = new ConfigReader(input, { immutable: true });
       const snapshot = reader.get<typeof input>('');
 
-      expect(Object.getPrototypeOf(snapshot)).equal(null);
+      assert.isNull(Object.getPrototypeOf(snapshot));
       expect(reader.get('first')).equal(reader.get('second'));
       expect(reader.get('first')).equal(snapshot.hidden);
       expect(reader.get('first')).equal(snapshot[marker]);
@@ -238,10 +238,10 @@ describe('Include aliases, literal key enumeration and immutable snapshots', () 
       expect(Object.hasOwn(snapshot.sparse, 0)).equal(false);
       expect(snapshot.sparse).length(3);
       expect(snapshot.sparse[2]).equal(snapshot.first);
-      expect(reader.getOptional('absent')).equal(undefined);
+      assert.isUndefined(reader.getOptional('absent'));
       expect(Number.isNaN(reader.get('nan'))).equal(true);
       expect(reader.getNumber('infinity')).equal(Infinity);
-      expect(snapshot.nil).equal(null);
+      assert.isNull(snapshot.nil);
       expect(Object.getOwnPropertyDescriptor(snapshot, 'hidden')?.enumerable).equal(false);
       expect(reader.keys()).not.include('hidden');
       expect(Object.isFrozen(shared)).equal(false);

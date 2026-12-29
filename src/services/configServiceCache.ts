@@ -44,7 +44,7 @@ function getEnvironmentFingerprint(env: NodeJS.ProcessEnv, inheritProcessEnv: bo
   // A map's exact-case entry cannot mask differently cased Windows process lookups.
   const processFallback =
     inheritProcessEnv && process.platform === 'win32' && env !== process.env
-      ? processEntries.sort(([left], [right]) => left.localeCompare(right))
+      ? processEntries.toSorted(([left], [right]) => left.localeCompare(right))
       : undefined;
 
   // Preserve override enumeration order for conflicting paths; keep values out of cache keys.
