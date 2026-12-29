@@ -18,6 +18,16 @@ export function assertConfigObject(
   assertAcyclicConfig(value, rejectAccessors);
 }
 
+function readChild(value: object, key: PropertyKey, rejectAccessors: boolean): unknown {
+  const descriptor = rejectAccessors ? Object.getOwnPropertyDescriptor(value, key) : undefined;
+
+  if (descriptor && !Object.hasOwn(descriptor, 'value')) {
+    throw new Error('Immutable configuration does not support accessor properties.');
+  }
+
+  return descriptor ? descriptor.value : (value as Record<PropertyKey, unknown>)[key];
+}
+
 export function assertAcyclicConfig(value: unknown, rejectAccessors = false): void {
   if (value === null || typeof value !== 'object') {
     return;
@@ -30,7 +40,7 @@ export function assertAcyclicConfig(value: unknown, rejectAccessors = false): vo
   const stack: Frame[] = [{ value, keys: keysOf(value), index: 0 }];
 
   while (stack.length > 0) {
-    const frame = stack[stack.length - 1]!;
+    const frame = stack.at(-1)!;
     const key = frame.keys[frame.index++];
 
     if (key === undefined) {
@@ -40,17 +50,7 @@ export function assertAcyclicConfig(value: unknown, rejectAccessors = false): vo
       continue;
     }
 
-    const descriptor = rejectAccessors
-      ? Object.getOwnPropertyDescriptor(frame.value, key)
-      : undefined;
-
-    if (descriptor && !Object.hasOwn(descriptor, 'value')) {
-      throw new Error('Immutable configuration does not support accessor properties.');
-    }
-
-    const child: unknown = descriptor
-      ? descriptor.value
-      : (frame.value as Record<PropertyKey, unknown>)[key];
+    const child = readChild(frame.value, key, rejectAccessors);
 
     if (child === null || typeof child !== 'object') {
       continue;

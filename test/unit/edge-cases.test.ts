@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import sinon from 'sinon';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,17 +18,19 @@ describe('configuration edge cases and retained quirks', () => {
     files.write('b.yaml', 'b: {$include: "a.yaml"}');
     files.write('scalar.json', '{"scalar":1,"arr":[1]}');
     files.write('file.ini', 'value = 1');
-    for (const include of [
-      'broken.json',
-      'a.yaml',
-      'file.ini',
-      'scalar.json#scalar.child',
-      'scalar.json#arr.nope',
-      'scalar.json#arr.-1',
-      'scalar.json#missing.child'
-    ]) {
+    const broken = files.write('config.yaml', 'a: {$include: "broken.json"}');
+    expect(() => new ConfigLoader().loadYamlConfig(broken)).to.throw(SyntaxError);
+
+    for (const [include, message] of [
+      ['a.yaml', '$include cycle detected'],
+      ['file.ini', '$include only supports'],
+      ['scalar.json#scalar.child', '$include fragment not found'],
+      ['scalar.json#arr.nope', '$include fragment index not found'],
+      ['scalar.json#arr.-1', '$include fragment index not found'],
+      ['scalar.json#missing.child', '$include fragment not found']
+    ] as const) {
       const filename = files.write('config.yaml', `a: {$include: "${include}"}`);
-      expect(() => new ConfigLoader().loadYamlConfig(filename), include).to.throw();
+      expect(() => new ConfigLoader().loadYamlConfig(filename), include).to.throw(message);
     }
   });
   it('supports absolute file/include paths, yml includes, empty includes and ordinary directive-like objects', () => {
@@ -86,7 +88,7 @@ describe('configuration edge cases and retained quirks', () => {
     expect(reader.getOptionalNumber('falsehood')).to.equal(0);
     expect(reader.get('arr.0')).to.equal('a');
     for (const key of ['arr.nope', 'arr.-1', 'arr.99', 'value.child', 'nil.child', 'missing']) {
-      expect(reader.getOptional(key)).to.equal(undefined);
+      assert.isUndefined(reader.getOptional(key));
     }
 
     expect(reader.get('value')).to.equal('first');
@@ -108,8 +110,10 @@ describe('configuration edge cases and retained quirks', () => {
       expect(new ConfigReader({ value }).getBoolean('value')).to.equal(result);
     }
 
-    expect(() => new ConfigReader({ value: ' true ' }).getBoolean('value')).to.throw();
-    expect(new ConfigReader({ value: 1 }).getOptionalBoolean('value')).to.equal(undefined);
+    expect(() => new ConfigReader({ value: ' true ' }).getBoolean('value')).to.throw(
+      "Config key 'value' must be a boolean"
+    );
+    assert.isUndefined(new ConfigReader({ value: 1 }).getOptionalBoolean('value'));
   });
   it('retains loader-instance include caches after file changes', () => {
     files.write('included.yaml', 'value: first');

@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { ConfigError, ConfigReader } from '../../../src/index.js';
 import type { ConfigPath } from '../../../src/index.js';
 
@@ -44,11 +44,11 @@ describe('Reader result-cache compatibility', () => {
     const segments = ['value'];
 
     expect(reader.getString('["missing"]')).equal('literal');
-    expect(reader.getOptional(['missing'])).equal(undefined);
-    expect(reader.getOptional('missing')).equal(undefined);
+    assert.isUndefined(reader.getOptional(['missing']));
+    assert.isUndefined(reader.getOptional('missing'));
     data.missing = 'later';
-    expect(reader.getOptional(['missing'])).equal(undefined);
-    expect(reader.getOptional('missing')).equal(undefined);
+    assert.isUndefined(reader.getOptional(['missing']));
+    assert.isUndefined(reader.getOptional('missing'));
     expect(reader.getNumber(segments)).equal(7);
     segments[0] = 'other';
     expect(reader.getNumber(segments)).equal(9);

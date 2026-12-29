@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { mkdtempSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
+import fs, { mkdtempSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { Container } from 'inversify';
 import { z } from 'zod';

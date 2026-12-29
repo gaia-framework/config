@@ -24,9 +24,9 @@ function decodeSuffixToPath(suffix: string): string {
   const UND = '\u0001';
 
   return suffix
-    .replace(/___/g, DASH)
-    .replace(/__/g, UND)
-    .replace(/_/g, '.')
+    .replaceAll('___', DASH)
+    .replaceAll('__', UND)
+    .replaceAll('_', '.')
     .replaceAll(DASH, '-')
     .replaceAll(UND, '_');
 }

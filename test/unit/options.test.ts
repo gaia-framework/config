@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { inspect } from 'node:util';
 import { unlinkSync } from 'node:fs';
 import { z } from 'zod';
@@ -50,12 +50,16 @@ describe('Opt-in configuration hardening', () => {
         ['--config', '--other'],
         ['--config', 'missing.yaml']
       ]) {
-        expect(() =>
-          loadConfigLayersFromFiles({ ...options(), argv, strictFiles: true })
-        ).to.throw();
+        const message =
+          argv[1] === 'missing.yaml'
+            ? 'Explicit config file not found'
+            : '--config requires a file path';
+        expect(() => loadConfigLayersFromFiles({ ...options(), argv, strictFiles: true })).to.throw(
+          message
+        );
         expect(() =>
           createConfigServiceFromFiles({ ...options(), argv, strictFiles: true })
-        ).to.throw();
+        ).to.throw(message);
       }
     });
 
@@ -178,13 +182,13 @@ describe('Opt-in configuration hardening', () => {
       ]) {
         const reader = new ConfigReader({ value }, { strictGetters: true });
         expect(() => reader.getNumber('value')).to.throw(/number/);
-        expect(reader.getOptionalNumber('value')).equal(undefined);
+        assert.isUndefined(reader.getOptionalNumber('value'));
       }
 
       expect(new ConfigReader({ value: '' }).getNumber('value')).equal(0);
       expect(new ConfigReader({ value: true }).getNumber('value')).equal(1);
       expect(new ConfigReader({ value: Infinity }).getNumber('value')).equal(Infinity);
-      expect(new ConfigReader({ value: NaN }).getOptionalNumber('value')).equal(undefined);
+      assert.isUndefined(new ConfigReader({ value: NaN }).getOptionalNumber('value'));
     });
 
     it('accepts trimmed true/false but rejects legacy boolean synonyms only in strict mode', () => {
@@ -202,7 +206,7 @@ describe('Opt-in configuration hardening', () => {
       for (const value of ['yes', 'no', 'on', 'off', '1', '0', 1, 0, '', {}, []]) {
         const reader = createConfig({ value }, undefined, { strictGetters: true });
         expect(() => reader.getBoolean('value')).to.throw(/boolean/);
-        expect(reader.getOptionalBoolean('value')).equal(undefined);
+        assert.isUndefined(reader.getOptionalBoolean('value'));
       }
 
       expect(createConfig({ value: 'yes' }).getBoolean('value')).equal(true);
@@ -217,12 +221,12 @@ describe('Opt-in configuration hardening', () => {
         { strictGetters: true }
       );
       expect(() => reader.getStringArray('sparse')).to.throw(/string\[\]/);
-      expect(reader.getOptionalStringArray('sparse')).equal(undefined);
+      assert.isUndefined(reader.getOptionalStringArray('sparse'));
       expect(reader.getStringArray('dense')).deep.equal(['text']);
       expect(reader.getStringArray('empty')).deep.equal([]);
-      expect(reader.getOptionalStringArray('wrong')).equal(undefined);
-      expect(reader.getOptionalNumber('nil')).equal(undefined);
-      expect(reader.getOptionalBoolean('missing')).equal(undefined);
+      assert.isUndefined(reader.getOptionalStringArray('wrong'));
+      assert.isUndefined(reader.getOptionalNumber('nil'));
+      assert.isUndefined(reader.getOptionalBoolean('missing'));
       expect(createConfig({ sparse }).getStringArray('sparse')).equal(sparse);
     });
   });
@@ -247,7 +251,7 @@ describe('Opt-in configuration hardening', () => {
       expect(service.getOptionalStringArray(['s.s'])).deep.equal(['one']);
       expect(service.getOptionalString(['a.b', 'c.d'])).equal('literal');
       expect(service.has(['a.b', 'c.d'])).equal(true);
-      expect(service.getOptional(['missing'])).equal(undefined);
+      assert.isUndefined(service.getOptional(['missing']));
       expect(service.get(['list', '0'])).equal('zero');
       expect(service.has(['toString'])).equal(false);
     });
@@ -276,7 +280,7 @@ describe('Opt-in configuration hardening', () => {
       }
 
       expect(reader.getString('list.0')).equal('zero');
-      expect(reader.getOptional('list.1')).equal(undefined);
+      assert.isUndefined(reader.getOptional('list.1'));
       expect(createConfig({ a: { b: 1 } }).get('.a..b.')).equal(1);
       expect(createConfig({ list: ['zero'] }).get('list.00')).equal('zero');
       expect(() => reader.get(null as never)).to.throw(/path/i);
@@ -354,11 +358,11 @@ describe('Opt-in configuration hardening', () => {
         expect(createConfigServiceFromFiles({ ...options(), ...flags })).equal(service);
       }
 
-      expect(
+      assert.isUndefined(
         createConfigServiceFromFiles({ ...options(), strictGetters: true }).getOptionalBoolean(
           'value'
         )
-      ).equal(undefined);
+      );
       expect(first.getBoolean('value')).equal(true);
     });
 
@@ -380,17 +384,17 @@ describe('Opt-in configuration hardening', () => {
     it('applies flags to in-memory readers and services without mutating an existing reader', () => {
       const original = createConfig({ value: 'yes' });
       expect(createConfigService(original).getBoolean('value')).equal(true);
-      expect(
+      assert.isUndefined(
         createConfigService(original, undefined, { strictGetters: true }).getOptionalBoolean(
           'value'
         )
-      ).equal(undefined);
+      );
       expect(original.getBoolean('value')).equal(true);
       expect(original.withOptions({ strictPaths: true }).getBoolean('value')).equal(true);
       files.write('config.yaml', 'value: yes');
-      expect(
+      assert.isUndefined(
         createConfigFromFiles({ ...options(), strictGetters: true }).getOptionalBoolean('value')
-      ).equal(undefined);
+      );
     });
   });
 
@@ -522,10 +526,10 @@ describe('Opt-in configuration hardening', () => {
       safeFailure(() => reader.getBoolean(key), 'CONFIG_VALUE_INVALID');
       safeFailure(() => reader.getStringArray(key), 'CONFIG_VALUE_INVALID');
       safeFailure(() => reader.get(['SYNTHETIC_PRIVATE', 'missing']), 'CONFIG_KEY_MISSING');
-      expect(reader.getOptionalString(key)).equal(undefined);
-      expect(reader.getOptionalNumber(key)).equal(undefined);
-      expect(reader.getOptionalBoolean(key)).equal(undefined);
-      expect(reader.getOptionalStringArray(key)).equal(undefined);
+      assert.isUndefined(reader.getOptionalString(key));
+      assert.isUndefined(reader.getOptionalNumber(key));
+      assert.isUndefined(reader.getOptionalBoolean(key));
+      assert.isUndefined(reader.getOptionalStringArray(key));
     });
   });
 });

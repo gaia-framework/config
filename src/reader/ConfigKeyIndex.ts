@@ -8,7 +8,7 @@ export class ConfigKeyIndex {
     const stack = [{ value: root, prefix: '', parent: -1, keys: Object.keys(root), index: 0 }];
 
     while (stack.length > 0) {
-      const frame = stack[stack.length - 1]!;
+      const frame = stack.at(-1)!;
       const key = frame.keys[frame.index++];
 
       if (key === undefined) {

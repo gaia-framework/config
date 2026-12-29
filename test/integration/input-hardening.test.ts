@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import {
   ConfigLoader,
   ConfigReader,
@@ -54,7 +54,7 @@ describe('configuration input hardening', () => {
       'unset'
     ]) {
       expect(reader.has(key), key).to.equal(false);
-      expect(reader.getOptional(key), key).to.equal(undefined);
+      assert.isUndefined(reader.getOptional(key), key);
       expect(() => reader.get(key), key).to.throw('Missing config key:');
     }
 
@@ -96,7 +96,7 @@ describe('configuration input hardening', () => {
     Object.setPrototypeOf(rows, prototype);
     const reader = new ConfigReader({ rows });
     expect(reader.has('rows.0')).to.equal(false);
-    expect(reader.getOptional('rows.0')).to.equal(undefined);
+    assert.isUndefined(reader.getOptional('rows.0'));
   });
 
   it('preserves special keys in includes and whole-object and per-path overrides without mutating prototypes', () => {

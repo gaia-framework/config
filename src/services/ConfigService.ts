@@ -1,6 +1,5 @@
-import type { ConfigReader } from '../reader/ConfigReader.js';
+import type { ConfigReader, ConfigValue } from '../reader/ConfigReader.js';
 import type { ConfigPath } from '../reader/types.js';
-import type { ConfigValue } from '../reader/ConfigReader.js';
 
 export class ConfigService {
   constructor(private readonly config: ConfigReader) {}

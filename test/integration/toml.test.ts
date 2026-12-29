@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -180,7 +180,7 @@ numeric = "\${PORT:-4000}"
     expect(() => loadConfigLayersFromFiles(options)).to.throw('NAME');
     expect(() =>
       loadConfigLayersFromFiles({ ...selected, env: { ...selected.env, CONFIG: '[]' } })
-    ).to.throw();
+    ).to.throw('CONFIG must be a JSON object');
   });
 
   it('resolves all directives across formats, nested fragments, absolute paths and repeated includes', () => {
@@ -253,15 +253,15 @@ json = { "$include" = "./values.json" }
   });
 
   it('preserves directive argument, missing environment/file and unreadable-file failures', () => {
-    for (const text of [
-      'value = { "$env" = 1 }',
-      'value = { "$file" = false }',
-      'value = { "$include" = [] }',
-      'value = { "$env" = "UNSET" }',
-      'value = { "$file" = "missing.txt" }'
-    ]) {
+    for (const [text, message] of [
+      ['value = { "$env" = 1 }', '$env directive must be a string'],
+      ['value = { "$file" = false }', '$file directive must be a string'],
+      ['value = { "$include" = [] }', '$include directive must be a string'],
+      ['value = { "$env" = "UNSET" }', '$env "UNSET" is required but not set'],
+      ['value = { "$file" = "missing.txt" }', '$file not found']
+    ] as const) {
       files.write('config.toml', text);
-      expect(() => loadConfigLayersFromFiles(options)).to.throw();
+      expect(() => loadConfigLayersFromFiles(options), text).to.throw(message);
     }
 
     files.write('config.toml', 'value = 1');
@@ -303,9 +303,9 @@ json = { "$include" = "./values.json" }
     ]) {
       expect(reader.getNumber('port')).equal(4001);
       expect(reader.getBoolean('enabled')).equal(true);
-      expect(reader.getOptionalString('missing')).equal(undefined);
+      assert.isUndefined(reader.getOptionalString('missing'));
       expect(Object.isFrozen(reader.get('nested'))).equal(true);
-      expect(() => reader.getString('port')).to.throw();
+      expect(() => reader.getString('port')).to.throw("Config key 'port' must be a string");
     }
 
     const container = new Container();
@@ -492,10 +492,10 @@ json = { "$include" = "./values.json" }
             expect(reader.get('')).deep.equal(yamlReader.get(''));
             expect(reader.keyPaths()).to.have.deep.members(yamlReader.keyPaths());
             expect(Object.isFrozen(reader.get(''))).equal(immutable);
-            expect(
+            assert.isNull(
               reader.get<{ fallbackDirectory: string | null }>('storage').fallbackDirectory
-            ).equal(null);
-            expect(reader.getOptionalString('storage.fallbackDirectory')).equal(undefined);
+            );
+            assert.isUndefined(reader.getOptionalString('storage.fallbackDirectory'));
           }
 
           expect(createConfigServiceFromFiles(tomlSelected)).equal(service);

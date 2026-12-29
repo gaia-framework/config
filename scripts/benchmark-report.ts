@@ -25,13 +25,18 @@ export function stats(values: number[]): Statistics {
   };
 }
 
-function csv(rows: Array<Array<string | number | boolean | null | undefined>>) {
-  return `${rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')}\n`;
+type CsvRow = Array<string | number | boolean | null | undefined>;
+
+function csv(rows: CsvRow[]) {
+  const lines = rows.map((row) =>
+    row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')
+  );
+
+  return `${lines.join('\n')}\n`;
 }
 
-export function writeReport(report: BenchmarkReport, output: string) {
-  writeFileSync(path.join(output, 'results.json'), JSON.stringify(report, null, 2));
-  const timings: Array<Array<string | number | boolean | null | undefined>> = [
+function writeCsv(report: BenchmarkReport, output: string) {
+  const timings: CsvRow[] = [
     [
       'case',
       'phase',
@@ -47,7 +52,7 @@ export function writeReport(report: BenchmarkReport, output: string) {
       'failed'
     ]
   ];
-  const files: Array<Array<string | number | boolean | null | undefined>> = [
+  const files: CsvRow[] = [
     [
       'case',
       'file',
@@ -105,32 +110,15 @@ export function writeReport(report: BenchmarkReport, output: string) {
 
   writeFileSync(path.join(output, 'phases.csv'), csv(timings));
   writeFileSync(path.join(output, 'files.csv'), csv(files));
-  const table = [
-    '# Configuration benchmark results',
-    '',
-    `Measured ${report.generatedAt}; library commit \`${report.libraryCommit}\`.`,
-    '',
-    `Node ${report.environment.node}, ${report.environment.platform} ${report.environment.arch}, ${report.environment.cpu}.`,
-    '',
-    '| Case | Files | MiB | Records/values | Indexed keys | Samples | Fresh loader ms | Validated service ms | Immutable service ms | Peak startup RSS MiB |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
-  ];
+}
 
-  function metric(item: BenchmarkCase, phase: string, field: keyof Statistics = 'mean') {
-    const result = item.results.find((entry) => entry.phase === phase);
+function metric(item: BenchmarkCase, phase: string, field: keyof Statistics = 'mean') {
+  const result = item.results.find((entry) => entry.phase === phase);
 
-    return result?.statistics?.[field]?.toFixed(3) ?? (result?.failed ? 'FAILED' : 'pending');
-  }
+  return result?.statistics?.[field]?.toFixed(3) ?? (result?.failed ? 'FAILED' : 'pending');
+}
 
-  for (const item of report.cases) {
-    const peak = item.results.find((entry) => entry.phase === 'startup')?.peakRssMiB;
-    const keys = item.results.find((entry) => entry.phase === 'keys')?.indexedKeys;
-    const samples = item.results.find((entry) => entry.phase === 'load')?.statistics?.n ?? '—';
-    table.push(
-      `| ${item.spec.id} | ${item.fileCount} | ${(item.bytes / 2 ** 20).toFixed(3)} | ${item.logicalRecords} | ${keys ?? '—'} | ${samples} | ${metric(item, 'load')} | ${metric(item, 'startup')} | ${metric(item, 'immutable-startup')} | ${peak?.toFixed(1) ?? '—'} |`
-    );
-  }
-
+function appendSourceAverages(table: string[], report: BenchmarkReport) {
   table.push(
     '',
     '## Per-source-file averages',
@@ -169,6 +157,32 @@ export function writeReport(report: BenchmarkReport, output: string) {
       `Mean across ${allFileMeans.length} source-file means: ${stats(allFileMeans).mean.toFixed(6)} ms/file. Each source has equal weight, regardless of size; this is not a typical config-load estimate.`
     );
   }
+}
+
+export function writeReport(report: BenchmarkReport, output: string) {
+  writeFileSync(path.join(output, 'results.json'), JSON.stringify(report, null, 2));
+  writeCsv(report, output);
+  const table = [
+    '# Configuration benchmark results',
+    '',
+    `Measured ${report.generatedAt}; library commit \`${report.libraryCommit}\`.`,
+    '',
+    `Node ${report.environment.node}, ${report.environment.platform} ${report.environment.arch}, ${report.environment.cpu}.`,
+    '',
+    '| Case | Files | MiB | Records/values | Indexed keys | Samples | Fresh loader ms | Validated service ms | Immutable service ms | Peak startup RSS MiB |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+  ];
+
+  for (const item of report.cases) {
+    const peak = item.results.find((entry) => entry.phase === 'startup')?.peakRssMiB;
+    const keys = item.results.find((entry) => entry.phase === 'keys')?.indexedKeys;
+    const samples = item.results.find((entry) => entry.phase === 'load')?.statistics?.n ?? '—';
+    table.push(
+      `| ${item.spec.id} | ${item.fileCount} | ${(item.bytes / 2 ** 20).toFixed(3)} | ${item.logicalRecords} | ${keys ?? '—'} | ${samples} | ${metric(item, 'load')} | ${metric(item, 'startup')} | ${metric(item, 'immutable-startup')} | ${peak?.toFixed(1) ?? '—'} |`
+    );
+  }
+
+  appendSourceAverages(table, report);
 
   table.push(
     '',
@@ -214,7 +228,7 @@ export function writeReport(report: BenchmarkReport, output: string) {
 
   for (const item of report.cases) {
     for (const result of item.results.filter((entry) => entry.failed)) {
-      const depthLimit = result.error!.match(/nesting exceeded maxDepth \(\d+\)/)?.[0];
+      const depthLimit = /nesting exceeded maxDepth \(\d+\)/.exec(result.error!)?.[0];
       const message = depthLimit
         ? `YAMLException: ${depthLimit}`
         : result.error!.slice(-600).replaceAll('\n', ' ');

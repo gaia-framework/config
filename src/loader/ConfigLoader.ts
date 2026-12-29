@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as yaml from 'js-yaml';
 import { isObject, setOwnProperty } from '../utils.js';
 import type { ConfigData } from '../types.js';
@@ -32,7 +32,7 @@ export class ConfigLoader {
   private readonly environment: EnvironmentSubstitution;
   private readonly directives: DirectiveResolver;
 
-  constructor(private options?: ConfigLoaderOptions) {
+  constructor(private readonly options?: ConfigLoaderOptions) {
     this.environment = new EnvironmentSubstitution(options);
     this.directives = new DirectiveResolver(this.environment, {
       parseFile: (filePath) => this.parseIncludedFile(filePath),

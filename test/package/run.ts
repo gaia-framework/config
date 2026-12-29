@@ -113,7 +113,7 @@ function packLibrary(tarball: string) {
     }
 
     assert.deepEqual(
-      archivedFiles.sort(comparePaths),
+      archivedFiles.toSorted(comparePaths),
       npmFiles,
       'Inspect the actual Yarn archive before installing.'
     );

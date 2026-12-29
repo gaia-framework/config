@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { ConfigReader, type ConfigPath } from '../../src/index.js';
 
 describe('Reader contracts across options and cached lookups', () => {
@@ -102,7 +102,7 @@ describe('Reader contracts across options and cached lookups', () => {
               expect(() => reader.getBoolean('yes')).throw(
                 safeErrors ? 'Invalid configuration value.' : 'must be a boolean'
               );
-              expect(reader.getOptionalNumber('false')).equal(undefined);
+              assert.isUndefined(reader.getOptionalNumber('false'));
             } else {
               expect(reader.get('list.01')).equal('two');
               expect(reader.getBoolean('yes')).equal(true);

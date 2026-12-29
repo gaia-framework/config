@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import * as yaml from 'js-yaml';
 import { ConfigLoader, createConfigFromFiles, loadConfigLayersFromFiles } from '../../src/index.js';
 import { fixture } from '../support/fixtures.js';
@@ -11,7 +11,7 @@ describe('YAML parser mapping isolation', () => {
   beforeEach(() => {
     files = fixture();
     original = Object.getOwnPropertyDescriptor(Object.prototype, property);
-    expect(original).equal(undefined);
+    assert.isUndefined(original);
   });
 
   afterEach(() => {

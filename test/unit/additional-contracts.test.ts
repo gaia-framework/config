@@ -1,4 +1,4 @@
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -25,7 +25,7 @@ describe('additional supported contracts', () => {
     });
     expect(() =>
       new ConfigLoader({ env: { CONTRACT_LABEL: '' } }).loadYamlConfig(filename)
-    ).to.throw();
+    ).to.throw('Environment variable "CONTRACT_LABEL" is referenced in config but not set');
   });
   it('preserves invalid quoted-fallback normalization and rejects required variables in mixed strings', () => {
     const filename = files.write(
@@ -62,9 +62,9 @@ describe('additional supported contracts', () => {
   it('retains cached missing results, invalid array traversal and no deep defensive cloning', () => {
     const data: Record<string, any> = { arr: ['a'], scalar: true, nil: null };
     const reader = new ConfigReader(data);
-    expect(reader.getOptional('later')).to.equal(undefined);
+    assert.isUndefined(reader.getOptional('later'));
     data.later = 'new';
-    expect(reader.getOptional('later')).to.equal(undefined);
+    assert.isUndefined(reader.getOptional('later'));
     expect(reader.get('arr')).to.equal(data.arr);
     for (const key of ['arr.0.child', 'arr.1', 'arr.-1', 'arr.0.1', 'scalar.child', 'nil.child']) {
       expect(reader.has(key)).to.equal(false);
