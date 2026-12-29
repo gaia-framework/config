@@ -8,6 +8,7 @@ import {
   ConfigLoader,
   ConfigReader,
   createConfigServiceFromFiles,
+  loadConfigLayersFromFiles,
   resetConfigServiceCacheForTests
 } from '../../src/index.js';
 import { canonicalPath } from '../../src/loader/canonicalPath.js';
@@ -317,6 +318,29 @@ describe('Behavior-preserving loader and reader optimizations', () => {
         expect(createConfigServiceFromFiles(selected).getString('value')).equal('second');
         expect(reads).equal(2);
       }
+    });
+
+    it('preserves basePath getter order during direct loads, cache misses and hits', () => {
+      files.write('config.yaml', 'value: first');
+      const selected = path.dirname(files.write('selected/config.yaml', 'value: selected'));
+      let reads = 0;
+      const dynamic = {
+        ...options(),
+        get basePath() {
+          reads++;
+
+          return reads % 3 === 0 ? selected : files.directory;
+        }
+      };
+
+      expect(loadConfigLayersFromFiles(dynamic).value).equal('selected');
+      expect(reads).equal(3);
+
+      const service = createConfigServiceFromFiles(dynamic);
+      expect(service.getString('value')).equal('selected');
+      expect(reads).equal(9);
+      expect(createConfigServiceFromFiles(dynamic)).equal(service);
+      expect(reads).equal(12);
     });
 
     it('retains discovery on misses/hits and preserves service identity/schema transforms', () => {

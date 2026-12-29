@@ -121,15 +121,27 @@ function getConfigFlags(basePath: string, argv: string[], strict: boolean): stri
   return configFiles;
 }
 
+function resolveBasePath(
+  options: LoadConfigOptions,
+  env: NodeJS.ProcessEnv,
+  configDirEnvVar: string
+): string {
+  // Getter-backed options can change between the environment check and path resolution.
+  const configuredDirectory = options.basePath
+    ? undefined
+    : readEnvironmentValue(env, configDirEnvVar);
+  if (options.basePath) {
+    return path.resolve(options.basePath);
+  }
+
+  return configuredDirectory ? path.resolve(configuredDirectory) : process.cwd();
+}
+
 function resolveLoadConfigInputs(options: LoadConfigOptions = {}): ResolvedLoadConfigInputs {
   const configDirEnvVar = options.configDirEnvVar ?? 'CONFIG_DIR';
   const envNameEnvVar = options.envNameEnvVar ?? 'CONFIG_ENV';
   const env = effectiveEnvironment(options);
-  const configuredDirectory = options.basePath
-    ? undefined
-    : readEnvironmentValue(env, configDirEnvVar);
-  const directory = options.basePath || configuredDirectory;
-  const basePath = directory ? path.resolve(directory) : process.cwd();
+  const basePath = resolveBasePath(options, env, configDirEnvVar);
   const envName = (
     options.envName ??
     readEnvironmentValue(env, envNameEnvVar) ??
