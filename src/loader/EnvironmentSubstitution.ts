@@ -15,7 +15,7 @@ const expressionCacheMaxLength = 1024;
 export class EnvironmentSubstitution {
   private expressionCache: Map<string, ParsedEnvironmentExpression> | undefined;
 
-  constructor(private options?: ConfigLoaderOptions) {}
+  constructor(private readonly options?: ConfigLoaderOptions) {}
 
   read(name: string): string | undefined {
     const supplied = readEnvironmentValue(this.options?.env, name);
