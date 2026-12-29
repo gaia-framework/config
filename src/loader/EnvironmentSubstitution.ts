@@ -15,7 +15,7 @@ const expressionCacheMaxLength = 1024;
 export class EnvironmentSubstitution {
   private expressionCache: Map<string, ParsedEnvironmentExpression> | undefined;
 
-  constructor(private options?: ConfigLoaderOptions) {}
+  constructor(private readonly options?: ConfigLoaderOptions) {}
 
   read(name: string): string | undefined {
     const supplied = readEnvironmentValue(this.options?.env, name);
@@ -167,7 +167,7 @@ export class EnvironmentSubstitution {
     }
 
     // Detect a "pure" placeholder scalar: entire string is exactly ${...}
-    const m = input.match(/^\s*\$\{([^}]+)\}\s*$/);
+    const m = /^\s*\$\{([^}]+)\}\s*$/.exec(input);
     if (!m) {
       // Mixed string or plain string => normal substitution, returns string
       return this.substitute(input);
