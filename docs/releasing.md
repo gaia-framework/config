@@ -103,10 +103,13 @@ verify integrity instead. A retry never changes an existing npm distribution tag
 
 npm may accept an upload before it becomes installable. Registry acceptance
 checks the same full-metadata URL used by the pinned Yarn runtime, then attempts
-the actual consumer installation. It checks up to 30 times, with ten-second pauses
+the actual consumer installation. It checks up to 60 times, with ten-second pauses
 and five-second metadata request timeouts. The consumer uses its own disposable
 Yarn global folder. Missing versions, transient metadata errors and Yarn's exact
-`YN0082` “No candidates found” error for the release version retry. Authentication,
+`YN0082` “No candidates found” error for the release version retry. Yarn can
+also see the version before its archive reaches the registry mirror. In this
+case the verifier retries `YN0035` only for a GET returning HTTP 404 on the
+exact public npm archive for this package and version. Authentication,
 dependency, script and other installation failures stop immediately, as do
 invalid metadata and terminal HTTP errors. If processing lasts
 longer, confirm availability and rerun only the failed verification jobs.

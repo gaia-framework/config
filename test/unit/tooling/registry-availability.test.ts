@@ -5,6 +5,12 @@ import { waitForRegistry } from '../../package/wait-for-registry.js';
 
 const name = '@gaia-framework/config';
 const version = '0.1.1';
+const missingArchive = [
+  `➤ YN0035: │ ${name}@npm:${version}: Package not found`,
+  '➤ YN0035: │   Response Code: 404 (Not Found)',
+  '➤ YN0035: │   Request Method: GET',
+  `➤ YN0035: │   Request URL: https://registry.npmjs.org/${name}/-/config-${version}.tgz`
+].join('\n');
 
 function metadata(versions: Record<string, unknown> = {}): Response {
   return Response.json({ name, versions });
@@ -85,6 +91,22 @@ describe('Registry availability', () => {
     assert.equal(clock.now, 10_000);
   });
 
+  it('waits when metadata reaches Yarn before the published archive', async () => {
+    request.callsFake(async () => published());
+    const install = sinon.stub();
+    install.onFirstCall().returns({
+      status: 1,
+      stdout: `${missingArchive}\n${missingArchive.replaceAll('│ ', '')}\nYN0000: Failed`,
+      stderr: ''
+    });
+    install.onSecondCall().returns({ status: 0, stdout: '', stderr: '' });
+    const waiting = waitForRegistry(name, version, install);
+    await clock.runAllAsync();
+    await waiting;
+    sinon.assert.calledTwice(install);
+    assert.equal(clock.now, 10_000);
+  });
+
   it('does not attempt installation until metadata contains the version', async () => {
     request.onFirstCall().resolves(metadata());
     request.onSecondCall().resolves(published());
@@ -107,16 +129,20 @@ describe('Registry availability', () => {
 
     const failure = assert.rejects(
       waitForRegistry(name, version, install),
-      /after 30 checks.*do not republish/
+      /after 60 checks.*do not republish/
     );
     await clock.runAllAsync();
     await failure;
 
-    assert.equal(install.callCount, 30);
-    assert.equal(clock.now, 290_000);
+    assert.equal(install.callCount, 60);
+    assert.equal(clock.now, 590_000);
   });
 
   for (const output of [
+    missingArchive.replace('404', '403'),
+    missingArchive.replace('config-', 'dependency-'),
+    missingArchive.replace('npmjs.org', 'example.org'),
+    `${missingArchive}\nYN0041: Invalid authentication`,
     `YN0041: ${name}@npm:${version}: Invalid authentication`,
     'YN0082: another-package@npm:1.0.0: No candidates found',
     `YN0082: ${name}@npm:9.9.9: No candidates found`,
@@ -203,13 +229,13 @@ describe('Registry availability', () => {
 
     const failure = assert.rejects(
       waitForRegistry(name, version),
-      /after 30 checks.*do not republish/
+      /after 60 checks.*do not republish/
     );
     await clock.runAllAsync();
     await failure;
 
-    assert.equal(request.callCount, 30);
-    assert.equal(clock.now, 290_000);
+    assert.equal(request.callCount, 60);
+    assert.equal(clock.now, 590_000);
   });
 
   for (const status of [400, 401, 403]) {
