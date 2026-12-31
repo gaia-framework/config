@@ -1,6 +1,6 @@
 {
   "name": "@gaia-framework/config",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "MIT",
   "description": "Synchronous layered YAML/TOML configuration with environment overrides, directives and schema validation.",
   "author": "GAIA Framework",
