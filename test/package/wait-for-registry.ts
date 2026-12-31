@@ -10,7 +10,7 @@ interface InstallationResult {
 }
 
 const registry = 'https://registry.npmjs.org';
-const attempts = 30;
+const attempts = 60;
 const retryDelay = 10_000;
 const requestTimeout = 5_000;
 
@@ -58,6 +58,32 @@ async function versionAvailable(name: string, version: string): Promise<boolean>
   }
 }
 
+function waitingForTarball(output: string, name: string, version: string): boolean {
+  const archive = `${registry}/${name}/-/${name.split('/').at(-1)}-${version}.tgz`;
+  const expected = [
+    `${name}@npm:${version}: Package not found`,
+    'Response Code: 404 (Not Found)',
+    'Request Method: GET',
+    `Request URL: ${archive}`
+  ];
+  // Yarn may repeat a complete failure block at the end of its output.
+  const lines = output
+    .split('\n')
+    .filter((line) => line.includes('YN0035:'))
+    .map((line) =>
+      line
+        .slice(line.indexOf('YN0035:') + 'YN0035:'.length)
+        .trim()
+        .replace(/^│\s*/, '')
+    );
+
+  return (
+    lines.length > 0 &&
+    lines.length % expected.length === 0 &&
+    lines.every((line, i) => line === expected[i % expected.length])
+  );
+}
+
 function installationAvailable(result: InstallationResult, name: string, version: string): boolean {
   if (result.error) {
     throw result.error;
@@ -73,13 +99,12 @@ function installationAvailable(result: InstallationResult, name: string, version
   const pendingVersion = candidateFailures.every((line) =>
     line.includes(`${name}@npm:${version}: No candidates found`)
   );
-  if (
-    result.status !== null &&
-    !result.signal &&
-    pendingVersion &&
-    errors.includes('YN0082') &&
-    errors.every((code) => code === 'YN0000' || code === 'YN0082')
-  ) {
+  const failures = errors.filter((code) => code !== 'YN0000');
+  const retryable =
+    failures.length > 0 &&
+    ((pendingVersion && failures.every((code) => code === 'YN0082')) ||
+      (failures.every((code) => code === 'YN0035') && waitingForTarball(output, name, version)));
+  if (result.status !== null && !result.signal && retryable) {
     return false;
   }
 
