@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 - 2026-12-31
+
+- Simplify configuration loading, placeholder substitution, validation and reader internals while preserving the public API.
+- Expand regression coverage for environment overrides, typed reads and packaged consumers.
+- Tighten release input validation and archive checks.
+
 ## 0.3.1 - 2026-11-09
 
 - Remove the unused internal dotenv helper and runtime dependency. Applications continue to own `.env` loading; public exports and configuration behavior are unchanged.
