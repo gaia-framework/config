@@ -238,7 +238,7 @@ try {
   const license = readFileSync(path.join(installed, 'LICENSE'), 'utf8');
   assert.equal(license, readFileSync(path.join(root, 'LICENSE'), 'utf8'));
   assert.match(license, /^MIT License\r?\n/);
-  assert.ok(license.includes('Copyright (c) 2026 gaia-framework'));
+  assert.ok(license.includes('Copyright (c) 2026-2027 gaia-framework'));
   const files: string[] = [];
 
   function walk(current: string) {

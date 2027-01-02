@@ -431,4 +431,4 @@ inherit publishing permission. See the [release guide](docs/releasing.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 gaia-framework. Dependencies retain their own licenses.
+[MIT](LICENSE) © 2026-2027 gaia-framework. Dependencies retain their own licenses.
